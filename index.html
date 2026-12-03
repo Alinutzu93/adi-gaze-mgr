@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rețea gaze naturale · Milcovul – Gologanu – Răstoaca</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23fca311%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="leaflet.css?v=20261203020001">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif;color:#1d2433;background:#eef0ec}
+#top{position:fixed;top:0;left:0;right:0;height:52px;background:#14213d;color:#fff;display:flex;align-items:center;padding:0 16px;gap:14px;z-index:1000}
+#top .t{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .up{font-size:12px;opacity:.8;white-space:nowrap}
+#top .br{font-weight:700;color:#fca311;letter-spacing:1px;font-size:13px;margin-left:auto;white-space:nowrap}
+#map{position:fixed;top:52px;left:340px;right:0;bottom:0}
+#side{position:fixed;top:52px;left:0;width:340px;bottom:0;overflow:auto;background:#fff;border-right:1px solid #dde;padding:14px 16px 24px;z-index:900}
+h3{margin:16px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#6b7280}
+.tot{background:#14213d;color:#fff;border-radius:10px;padding:12px 14px}
+.tot .lab{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.5px}
+.tot .big{font-size:28px;font-weight:700;line-height:1.2}
+.tot .sm{font-size:12px;opacity:.85}
+.bar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:#2a9d8f;min-width:2px}
+.tot .bar{background:#33415c}.tot .bar i{background:#fca311}
+.row2{display:flex;gap:10px;margin-top:10px}.row2>div{flex:1}
+.uat{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.uat small{color:#6b7280}
+.lay label{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;cursor:pointer}
+.lay s{display:inline-block;width:26px;height:0;border-top:4px solid;flex:none}
+.lay .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 7px;flex:none}
+.lay .box{display:inline-block;width:18px;height:12px;border:1.5px solid #555;margin:0 4px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{border:1px solid #cbd2e1;border-radius:14px;padding:3px 10px;font-size:12px;background:#f6f7fb;cursor:pointer;user-select:none}
+.chip.on{background:#14213d;color:#fff;border-color:#14213d}
+.srch{display:flex;gap:6px}.srch input,.srch select{flex:1;min-width:0;padding:6px 8px;border:1px solid #cbd2e1;border-radius:6px;font:inherit}
+.srch button{padding:6px 12px;border:0;border-radius:6px;background:#14213d;color:#fff;font:inherit;cursor:pointer}
+#msg{font-size:12px;color:#b00020;min-height:16px;margin-top:4px}
+.bm{position:absolute;top:10px;right:10px;z-index:800;background:#fff;border-radius:8px;box-shadow:0 1px 6px #0003;display:flex;overflow:hidden}
+.bm span{padding:6px 12px;font-size:12px;cursor:pointer}.bm .on{background:#14213d;color:#fff}
+.leaflet-popup-content{font-size:13px;margin:10px 14px}
+.pp b{color:#14213d;display:block;margin-bottom:3px}.pp table{border-collapse:collapse}.pp td{padding:1px 10px 1px 0;vertical-align:top}
+.pp td:first-child{color:#6b7280}
+.st{display:inline-block;padding:1px 8px;border-radius:9px;color:#fff;font-size:11px}
+.lbl-uat{background:none;border:0;box-shadow:none;font-weight:700;color:#14213d;font-size:13px;text-shadow:0 0 3px #fff,0 0 3px #fff}
+#grip{display:none}
+#loading{position:fixed;inset:52px 0 0 340px;display:flex;align-items:center;justify-content:center;z-index:950;background:#eef0ecaa;font-size:15px}
+@media(max-width:760px){
+ #side{width:100%;top:auto;height:auto;max-height:48%;border-right:0;border-top:1px solid #dde;border-radius:14px 14px 0 0;box-shadow:0 -2px 10px #0002;padding-top:6px}
+ #side.min{max-height:132px;overflow:hidden}
+ #map{left:0}#loading{left:0}
+ #top .up{display:none}#top .t{font-size:14px}#top .br{font-size:11px}
+ #grip{display:block;width:44px;height:5px;background:#ccd;border-radius:3px;margin:4px auto 10px;cursor:pointer}
+}
+</style>
+</head>
+<body>
+<div id="top"><span class="t">Rețea gaze naturale · Milcovul – Gologanu – Răstoaca</span><span class="up" id="upd"></span><span class="br">SMARTSCAN &amp; SMARTGIS</span></div>
+<div id="side" class="min">
+  <div id="grip" title="Detalii"></div>
+  <div class="tot">
+    <div class="lab">Progres conducte</div>
+    <div class="big" id="pt">–</div>
+    <div class="bar"><i id="pb" style="width:0"></i></div>
+    <div class="sm" id="pk"></div>
+    <div class="row2"><div><div class="lab">Branșamente</div><div class="sm" id="brs"></div><div class="bar"><i id="brb" style="width:0"></i></div></div></div>
+  </div>
+  <h3>Pe UAT</h3><div id="uats"></div>
+  <h3>Straturi</h3>
+  <div class="lay" id="lay"></div>
+  <h3>Filtre</h3>
+  <div class="chips" id="fdn"></div>
+  <div class="chips" id="fst"></div>
+  <h3>Caută imobil (I.E.)</h3>
+  <div class="srch"><input id="qie" placeholder="ex. 50023" inputmode="numeric"><select id="quat"><option value="">Toate UAT</option></select><button id="qgo">Caută</button></div>
+  <div id="msg"></div>
+</div>
+<div id="map"><div class="bm" id="bm"><span data-k="str" class="on">Stradal</span><span data-k="sat">Satelit</span></div></div>
+<div id="loading">Se încarcă harta…</div>
+<script src="leaflet.js?v=20261203020001"></script>
+<script>
+(function(){
+'use strict';
+var DNC={90:'#8ecae6',110:'#56b4d3',125:'#219ebc',160:'#43aa8b',180:'#90be6d',200:'#2a9d8f',225:'#f9844a',250:'#f3722c',280:'#b5179e',315:'#3a0ca3'};
+function dnc(d){return DNC[d]||'#577590'}
+var ST={executat:['#2a9d8f','Executat'],partial:['#e9c46a','Parțial'],neexecutat:['#8d99ae','Neexecutat']};
+var V='';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n,d){return Number(n).toLocaleString('ro-RO',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function dt(s){if(!s)return'';var p=s.split('-');return p.length==3?p[2]+'.'+p[1]+'.'+p[0]:s}
+function get(n){return fetch('data/'+n+'.json?v='+V,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error(n);return r.json()})}
+function rows(a){return '<table>'+a.filter(function(r){return r[1]!==''&&r[1]!=null}).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table>'}
+
+var map=L.map('map',{preferCanvas:true,zoomControl:true,maxZoom:21});
+var ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+var att='Fundal &copy; Esri';
+var bStr=L.tileLayer(ESRI+'World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:att});
+var bSat=L.layerGroup([L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:att}),
+  L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21})]);
+bStr.addTo(map);
+document.getElementById('bm').addEventListener('click',function(e){var k=e.target.getAttribute('data-k');if(!k)return;
+  [].forEach.call(this.children,function(s){s.classList.toggle('on',s===e.target)});
+  if(k=='sat'){map.removeLayer(bStr);bSat.addTo(map)}else{map.removeLayer(bSat);bStr.addTo(map)}});
+map.createPane('cf');map.getPane('cf').style.zIndex=380;
+map.createPane('ctx');map.getPane('ctx').style.zIndex=390;
+
+var F={dn:null,st:'toate'};   // filtre
+function dnOk(d){return !F.dn||String(d)===F.dn}
+
+// ----- straturi
+var Ly={};
+function mk(name,data,opt){Ly[name]=L.geoJSON(data,opt);return Ly[name]}
+function pProj(f){var p=f.properties;return '<div class=pp><b>Conductă proiectată</b>'+rows([['Material',esc(p.material)],['Diametru','Dn '+esc(p.dn)+' mm'],['Lungime',fmt(p.L||0,1)+' m'],['UAT',esc(p.uat)],['Stadiu','<span class=st style="background:'+ST[p.stadiu][0]+'">'+ST[p.stadiu][1]+(p.stadiu=='partial'?' · '+p.acoperire+'%':'')+'</span>']])+'</div>'}
+function pEx(f){var p=f.properties,d;
+  if(p.subtraversare){d=[['Tip','Subtraversare în tub OL'],['Tub','OL Dn '+esc(p.dn)+' mm'],['Conductă','PE Dn '+esc(p.purtator_dn||'')+' mm']]}
+  else d=[['Material',esc(p.material)],['Diametru','Dn '+esc(p.dn)+' mm']];
+  d.push(['Lungime',fmt(p.L||0,1)+' m'],['Măsurat',dt(p.data)]);
+  if(p.in_afara)d.push(['Atenție','în afara traseului proiectat']);
+  if(p.observatii)d.push(['Observații',esc(p.observatii)]);
+  return '<div class=pp><b>Conductă executată</b>'+rows(d)+'</div>'}
+function sProj(f){var p=f.properties;if(!dnOk(p.dn)||(F.st=='executat'&&p.stadiu=='neexecutat')||(F.st=='neexecutat'&&p.stadiu!='neexecutat'))return{opacity:0,weight:0};
+  return p.stadiu=='neexecutat'?{color:dnc(p.dn),weight:3,dashArray:'7 6',opacity:.85}:{color:dnc(p.dn),weight:2,opacity:.35}}
+function sEx(f){var p=f.properties;var dn=p.subtraversare?p.purtator_dn:p.dn;
+  if(!dnOk(dn)||F.st=='neexecutat')return{opacity:0,weight:0};
+  if(p.subtraversare)return{color:'#e63946',weight:8,opacity:1,lineCap:'butt'};
+  return{color:p.in_afara?'#9d0208':'#f4a100',weight:5,opacity:1,lineCap:'round',dashArray:p.in_afara?'2 6':null}}
+function sBrP(f){var p=f.properties;if(F.st=='executat'&&p.stadiu!='executat'||F.st=='neexecutat'&&p.stadiu=='executat')return{opacity:0,weight:0};
+  return p.stadiu=='executat'?{color:'#6a4c93',weight:1,opacity:.3}:{color:'#6a4c93',weight:1.6,opacity:.85,dashArray:'3 3'}}
+
+var DEF=[
+ ['cex','Conducte executate','<s style="border-color:#f4a100"></s>',true],
+ ['cpr','Conducte proiectate','<s style="border-color:#3a0ca3;border-top-style:dashed;border-top-width:3px"></s>',true],
+ ['bex','Branșamente executate','<s style="border-color:#f4a100;border-top-width:3px"></s>',true],
+ ['bpr','Branșamente proiectate','<s style="border-color:#6a4c93;border-top-style:dashed;border-top-width:2px"></s>',true],
+ ['arm','Armături măsurate','<span class=dot style="background:#14213d"></span>',true],
+ ['van','Vane proiectate','<span class=dot style="background:#d00000"></span>',true],
+ ['tub','Tuburi de protecție','<s style="border-color:#264653;border-top-width:8px;opacity:.5"></s>',true],
+ ['cf','Cărți funciare (de la zoom 15)','<span class=box></span>',true],
+ ['lim','Limite drum și proprietate (de la zoom 16)','<s style="border-color:#666;border-top-width:1px"></s>',true],
+ ['uat','Limite UAT','<s style="border-color:#14213d;border-top-style:dashed;border-top-width:2px"></s>',true]];
+var on={};DEF.forEach(function(d){on[d[0]]=d[3]});
+document.getElementById('lay').innerHTML=DEF.map(function(d){return '<label><input type=checkbox data-k="'+d[0]+'" '+(d[3]?'checked':'')+'>'+d[2]+esc(d[1])+'</label>'}).join('');
+document.getElementById('lay').addEventListener('change',function(e){var k=e.target.getAttribute('data-k');on[k]=e.target.checked;sync()});
+
+var lazy={cf:null,drum:null,prop:null},loadingLazy={};
+function lazyLoad(k,file,opt,cb){if(lazy[k]||loadingLazy[k])return;loadingLazy[k]=1;get(file).then(function(d){lazy[k]=L.geoJSON(d,opt);loadingLazy[k]=0;sync();if(cb)cb()}).catch(function(){loadingLazy[k]=0})}
+function cfOpt(){return{pane:'cf',style:{color:'#4b5563',weight:.8,fill:true,fillOpacity:0,fillColor:'#fff'},
+  onEachFeature:function(f,l){var p=f.properties;l.bindPopup('<div class=pp><b>Imobil</b>'+rows([['I.E.',esc(p.ie)],['UAT',esc(p.uat)]])+'</div>');l.bindTooltip('I.E. '+esc(p.ie),{sticky:true})}}}
+function show(layer,v){if(!layer)return;if(v&&!map.hasLayer(layer))layer.addTo(map);if(!v&&map.hasLayer(layer))map.removeLayer(layer)}
+function sync(){var z=map.getZoom();
+  show(Ly.uat,on.uat);show(Ly.cpr,on.cpr);show(Ly.bpr,on.bpr);show(Ly.tub,on.tub);show(Ly.van,on.van);
+  show(Ly.bex,on.bex);show(Ly.cex,on.cex);show(Ly.arm,on.arm&&z>=15);
+  if(on.cf&&z>=15)lazyLoad('cf','cf',cfOpt());
+  show(lazy.cf,on.cf&&z>=15);
+  if(on.lim&&z>=16){lazyLoad('drum','drum',{pane:'ctx',interactive:false,style:{color:'#333',weight:1.1}});
+    lazyLoad('prop','proprietate',{pane:'ctx',interactive:false,style:{color:'#777',weight:.8,dashArray:'3 3'}})}
+  show(lazy.drum,on.lim&&z>=16);show(lazy.prop,on.lim&&z>=16);
+  if(Ly.cex)Ly.cex.bringToFront();}
+map.on('zoomend',sync);
+
+function restyle(){['cpr','cex','bpr'].forEach(function(k){if(Ly[k])Ly[k].setStyle(k=='cpr'?sProj:k=='cex'?sEx:sBrP)})}
+
+// ----- filtre
+function chips(id,items,cur,cb){var el=document.getElementById(id);
+  el.innerHTML=items.map(function(t){return '<span class="chip'+(t[0]===cur?' on':'')+'" data-v="'+t[0]+'">'+esc(t[1])+'</span>'}).join('');
+  el.addEventListener('click',function(e){var v=e.target.getAttribute('data-v');if(v==null)return;
+    [].forEach.call(el.children,function(c){c.classList.toggle('on',c===e.target)});cb(v)})}
+
+// ----- căutare I.E.
+function cauta(){var q=document.getElementById('qie').value.trim().replace(/^i\.?e\.?\s*/i,''),u=document.getElementById('quat').value,m=document.getElementById('msg');
+  m.textContent='';if(!q)return;
+  function run(){var gasit=[];lazy.cf.eachLayer(function(l){var p=l.feature.properties;if(String(p.ie)===q&&(!u||p.uat===u))gasit.push(l)});
+    if(!gasit.length){m.textContent='Nu am găsit I.E. '+q+(u?' în '+u:'')+'.';return}
+    if(gasit.length>1&&!u){m.textContent='Există '+gasit.length+' imobile cu I.E. '+q+'. Alege UAT-ul.';}
+    var g=L.featureGroup(gasit);map.fitBounds(g.getBounds(),{maxZoom:18,padding:[40,40]});
+    setTimeout(function(){on.cf=true;sync();gasit[0].openPopup()},400)}
+  if(lazy.cf)run();else{m.textContent='Se încarcă imobilele…';lazyLoad('cf','cf',cfOpt(),function(){m.textContent='';run()})}}
+document.getElementById('qgo').onclick=cauta;
+document.getElementById('qie').addEventListener('keydown',function(e){if(e.key==='Enter')cauta()});
+document.getElementById('grip').onclick=function(){document.getElementById('side').classList.toggle('min')};
+
+// ----- încărcare
+fetch('data/meta.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(M){
+  V=M.versiune;document.getElementById('upd').textContent='Actualizat: '+M.actualizat;
+  var T=M.total,pc=T.proiectat_km?T.executat_km/T.proiectat_km*100:0;
+  document.getElementById('pt').textContent=fmt(pc,1)+' %';document.getElementById('pb').style.width=Math.min(pc,100)+'%';
+  document.getElementById('pk').textContent=fmt(T.executat_km,2)+' km executați din '+fmt(T.proiectat_km,2)+' km proiectați';
+  var pb=T.br_proiect?T.br_executat/T.br_proiect*100:0;
+  document.getElementById('brs').textContent=T.br_executat+' din '+T.br_proiect+' ('+fmt(pb,1)+' %)';document.getElementById('brb').style.width=Math.min(pb,100)+'%';
+  document.getElementById('uats').innerHTML=M.uat.map(function(u){var p=u.proiectat_km?u.executat_km/u.proiectat_km*100:0;
+    return '<div class=uat><span>'+esc(u.eticheta)+'</span><span><b>'+fmt(p,1)+' %</b> · '+fmt(u.executat_km,2)+' / '+fmt(u.proiectat_km,2)+' km</span></div>'+
+      (u.br_proiect?'<div class=uat><small>Branșamente</small><small>'+u.br_executat+' / '+u.br_proiect+'</small></div>':'')+
+      '<div class=bar><i style="width:'+Math.min(p,100)+'%"></i></div>'}).join('');
+  var qs=document.getElementById('quat');M.uat.forEach(function(u){var o=document.createElement('option');o.value=u.uat;o.textContent=u.uat;qs.appendChild(o)});
+  return Promise.all(['uat','conducte_proiect','bransamente_proiect','tuburi_proiect','vane_proiect','bransamente_executate','conducte_executate','armaturi_executate'].map(get));
+}).then(function(D){
+  mk('uat',D[0],{interactive:false,style:{color:'#14213d',weight:2,dashArray:'8 6',fill:false},onEachFeature:function(f,l){l.bindTooltip(esc(f.properties.nume),{permanent:true,direction:'center',className:'lbl-uat'})}});
+  mk('cpr',D[1],{style:sProj,onEachFeature:function(f,l){l.bindPopup(function(){return pProj(f)})}});
+  mk('bpr',D[2],{style:sBrP,onEachFeature:function(f,l){l.bindPopup('<div class=pp><b>Branșament proiectat</b>'+rows([['UAT',esc(f.properties.uat)],['Stadiu',ST[f.properties.stadiu][1]]])+'</div>')}});
+  mk('tub',D[3],{style:{color:'#264653',weight:9,opacity:.45},onEachFeature:function(f,l){l.bindPopup('<div class=pp><b>Tub de protecție (proiect)</b>'+esc(f.properties.text)+'</div>')}});
+  mk('van',D[4],{pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:6,color:'#fff',weight:2,fillColor:'#d00000',fillOpacity:1})},onEachFeature:function(f,l){l.bindPopup('<div class=pp><b>Vană proiectată</b>'+esc(f.properties.text)+'</div>')}});
+  mk('bex',D[5],{style:{color:'#f4a100',weight:3,opacity:1},onEachFeature:function(f,l){var p=f.properties;l.bindPopup('<div class=pp><b>Branșament executat</b>'+rows([['Lungime',fmt(p.L||0,1)+' m'],['Măsurat',dt(p.data)]])+'</div>')}});
+  mk('cex',D[6],{style:sEx,onEachFeature:function(f,l){l.bindPopup(function(){return pEx(f)})}});
+  mk('arm',D[7],{pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,color:'#fff',weight:1.5,fillColor:'#14213d',fillOpacity:1})},onEachFeature:function(f,l){var p=f.properties;l.bindPopup('<div class=pp><b>'+esc((p.tip||'').charAt(0).toUpperCase()+(p.tip||'').slice(1))+'</b>Măsurat '+dt(p.data)+'</div>')}});
+  var dns={};D[1].features.forEach(function(f){if(f.properties.dn)dns[f.properties.dn]=1});
+  chips('fdn',[['','Toate Dn']].concat(Object.keys(dns).sort(function(a,b){return a-b}).map(function(d){return[d,'Dn '+d]})),'',function(v){F.dn=v||null;restyle()});
+  chips('fst',[['toate','Tot'],['executat','Doar executat'],['neexecutat','Doar de executat']],'toate',function(v){F.st=v;restyle()});
+  var start=new URLSearchParams(location.search).get('v');
+  if(start==='executat'&&Ly.cex.getLayers().length)map.fitBounds(Ly.cex.getBounds(),{padding:[40,40]});
+  else map.fitBounds(Ly.uat.getBounds().isValid()?Ly.uat.getBounds():Ly.cpr.getBounds(),{padding:[10,10]});
+  sync();document.getElementById('loading').style.display='none';
+}).catch(function(e){document.getElementById('loading').textContent='Harta nu s-a putut încărca. Reîncearcă peste un minut.'});
+})();
+</script>
+</body>
+</html>
