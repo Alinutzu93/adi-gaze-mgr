@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rețea gaze naturale · Milcovul – Gologanu – Răstoaca</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23fca311%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="leaflet.css?v=20261203223253">
+<link rel="stylesheet" href="leaflet.css?v=20261208205920">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -73,6 +73,7 @@ h3{margin:16px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px
     <div class="sm" id="pk"></div>
     <div class="row2"><div><div class="lab">Branșamente</div><div class="sm" id="brs"></div><div class="bar"><i id="brb" style="width:0"></i></div></div>
     <div><div class="lab">Tuburi protecție</div><div class="sm" id="tbs"></div><div class="bar"><i id="tbb" style="width:0"></i></div></div></div>
+    <div style="margin-top:8px"><div class="lab">Trasat (neexecutat încă)</div><div class="sm" id="trs"></div></div>
   </div>
   <h3>Pe UAT</h3><div id="uats"></div>
   <h3>Evoluție</h3>
@@ -92,7 +93,7 @@ h3{margin:16px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px
 <div id="map"><div class="bm" id="bm"><span data-k="str" class="on">Stradal</span><span data-k="sat">Satelit</span></div></div>
 <div id="toast"></div>
 <div id="loading">Se încarcă harta…</div>
-<script src="leaflet.js?v=20261203223253"></script>
+<script src="leaflet.js?v=20261208205920"></script>
 <script>
 (function(){
 'use strict';
@@ -156,6 +157,8 @@ function sBrP(f){var p=f.properties;
 var DEF=[
  ['cex','Conducte executate (roz = ultima zi)','<s style="border-color:#f4a100"></s><s style="border-color:#ff006e;width:12px;margin-left:-6px"></s>',true],
  ['cpr','Conducte proiectate','<s style="border-color:#3a0ca3;border-top-style:dashed;border-top-width:3px"></s>',true],
+ ['trs','Trasat (între pichete)','<s style="border-color:#0077b6;border-top-width:5px"></s>',true],
+ ['pic','Pichete de trasare','<span class=dot style="background:#fff;border:2px solid #0077b6;width:9px;height:9px"></span>',true],
  ['bex','Branșamente executate','<s style="border-color:#f4a100;border-top-width:3px"></s>',true],
  ['bpr','Branșamente proiectate','<s style="border-color:#6a4c93;border-top-style:dashed;border-top-width:2px"></s>',true],
  ['arm','Armături măsurate','<span class=dot style="background:#14213d"></span>',true],
@@ -186,7 +189,7 @@ map.on('moveend',function(){etichete()});
 function show(layer,v){if(!layer)return;if(v&&!map.hasLayer(layer))layer.addTo(map);if(!v&&map.hasLayer(layer))map.removeLayer(layer)}
 function sync(){var z=map.getZoom();
   show(Ly.uat,on.uat);show(Ly.cpr,on.cpr);show(Ly.bpr,on.bpr);show(Ly.tub,on.tub);show(Ly.van,on.van);
-  show(Ly.bex,on.bex);show(Ly.cex,on.cex);show(Ly.arm,on.arm&&z>=15);
+  show(Ly.trs,on.trs);show(Ly.pic,on.pic&&z>=13);show(Ly.bex,on.bex);show(Ly.cex,on.cex);show(Ly.arm,on.arm&&z>=15);
   if(on.cf&&z>=15)lazyLoad('cf','cf',cfOpt());
   show(lazy.cf,on.cf&&z>=15);
   if(on.lim&&z>=16){lazyLoad('drum','drum',{pane:'ctx',interactive:false,style:{color:'#333',weight:1.1}});
@@ -195,7 +198,7 @@ function sync(){var z=map.getZoom();
   if(Ly.cex)Ly.cex.bringToFront();etichete();}
 map.on('zoomend',sync);
 
-function restyle(){['cpr','cex','bpr','bex','arm'].forEach(function(k){if(Ly[k]){Ly[k].clearLayers();Ly[k].addData(DATE[k])}});
+function restyle(){['cpr','cex','bpr','bex','arm','pic'].forEach(function(k){if(Ly[k]){Ly[k].clearLayers();Ly[k].addData(DATE[k])}});
   if(Ly.cex&&map.hasLayer(Ly.cex))Ly.cex.bringToFront()}
 
 // ----- filtre
@@ -270,19 +273,24 @@ fetch('data/meta.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return
   var pb=T.br_proiect?T.br_executat/T.br_proiect*100:0;
   var pt2=T.tub_proiect?T.tub_executat/T.tub_proiect*100:0;
   document.getElementById('tbs').textContent=(T.tub_executat||0)+' din '+(T.tub_proiect||0);document.getElementById('tbb').style.width=Math.min(pt2,100)+'%';
+  document.getElementById('trs').textContent=fmt(T.trasat_km||0,2)+' km · '+(T.pichete||0)+' pichete';
   document.getElementById('brs').textContent=T.br_executat+' din '+T.br_proiect+' ('+fmt(pb,1)+' %)';document.getElementById('brb').style.width=Math.min(pb,100)+'%';
   document.getElementById('uats').innerHTML=M.uat.map(function(u){var p=u.proiectat_km?u.executat_km/u.proiectat_km*100:0;
     return '<div class=uat><span>'+esc(u.eticheta)+'</span><span><b>'+fmt(p,1)+' %</b> · '+fmt(u.executat_km,2)+' / '+fmt(u.proiectat_km,2)+' km</span></div>'+
       (u.br_proiect?'<div class=uat><small>Branșamente</small><small>'+u.br_executat+' / '+u.br_proiect+'</small></div>':'')+
+      (u.trasat_km?'<div class=uat><small>Trasat</small><small>'+fmt(u.trasat_km,2)+' km · '+u.pichete+' pichete</small></div>':'')+
       '<div class=bar><i style="width:'+Math.min(p,100)+'%"></i></div>'}).join('');
   var qs=document.getElementById('quat');M.uat.forEach(function(u){var o=document.createElement('option');o.value=u.uat;o.textContent=u.uat;qs.appendChild(o)});
-  return Promise.all(['uat','conducte_proiect','bransamente_proiect','tuburi_proiect','vane_proiect','bransamente_executate','conducte_executate','armaturi_executate'].map(get));
+  return Promise.all(['uat','conducte_proiect','bransamente_proiect','tuburi_proiect','vane_proiect','bransamente_executate','conducte_executate','armaturi_executate','trasat','pichete'].map(function(n){return get(n).catch(function(){return{type:'FeatureCollection',features:[]}})}));
 }).then(function(D){
   mk('uat',D[0],{interactive:false,style:{color:'#14213d',weight:2,dashArray:'8 6',fill:false},onEachFeature:function(f,l){l.bindTooltip(esc(f.properties.nume),{permanent:true,direction:'center',className:'lbl-uat'})}});
   mk('cpr',D[1],{filter:fProj,style:sProj,onEachFeature:function(f,l){l.bindPopup(function(){return pProj(f)})}});
   mk('bpr',D[2],{filter:fBrP,style:sBrP,onEachFeature:function(f,l){l.bindPopup('<div class=pp><b>Branșament proiectat</b>'+rows([['UAT',esc(f.properties.uat)],['Stadiu',ST[f.properties.stadiu][1]]])+'</div>')}});
   mk('tub',D[3],{style:function(f){return f.properties.stadiu=='executat'?{color:'#264653',weight:9,opacity:.85}:{color:'#264653',weight:9,opacity:.25}},onEachFeature:function(f,l){var p=f.properties;l.bindPopup('<div class=pp><b>Tub de protecție</b>'+esc(p.text)+'<br><span class=st style="background:'+ST[p.stadiu||'neexecutat'][0]+'">'+ST[p.stadiu||'neexecutat'][1]+'</span></div>')}});
   mk('van',D[4],{pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:6,color:'#fff',weight:2,fillColor:'#d00000',fillOpacity:1})},onEachFeature:function(f,l){l.bindPopup('<div class=pp><b>Vană proiectată</b>'+esc(f.properties.text)+'</div>')}});
+  mk('trs',D[8],{style:{color:'#0077b6',weight:5,opacity:.75},onEachFeature:function(f,l){l.bindPopup('<div class=pp><b>Tronson trasat</b>'+rows([['Diametru proiect','Dn '+esc(f.properties.dn)],['UAT',esc(f.properties.uat)]])+'</div>')}});
+  mk('pic',D[9],{filter:fArm,pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,color:'#0077b6',weight:2,fillColor:'#fff',fillOpacity:1})},
+    onEachFeature:function(f,l){var p=f.properties;l.bindPopup('<div class=pp><b>Pichet de trasare</b>'+rows([['Punct',esc(p.nume)],['Trasat',dt(p.data)],['Abatere de la ax',p.abatere!=null?fmt(p.abatere,2)+' m':'']])+'</div>')}});
   mk('bex',D[5],{filter:fBrE,style:sBrE,onEachFeature:function(f,l){var p=f.properties;l.bindPopup('<div class=pp><b>Branșament executat</b>'+rows([['Lungime',fmt(p.L||0,1)+' m'],['Măsurat',dt(p.data)]])+'</div>')}});
   mk('cex',D[6],{filter:fEx,style:sEx,onEachFeature:function(f,l){l.bindPopup(function(){return pEx(f)})}});
   mk('arm',D[7],{filter:fArm,pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,color:'#fff',weight:1.5,fillColor:'#14213d',fillOpacity:1})},onEachFeature:function(f,l){var p=f.properties;l.bindPopup('<div class=pp><b>'+esc((p.tip||'').charAt(0).toUpperCase()+(p.tip||'').slice(1))+'</b>Măsurat '+dt(p.data)+'</div>')}});
